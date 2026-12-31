@@ -1,6 +1,7 @@
 """Local-only game. Keep locations and guesses server-side until a pin is submitted."""
 import json, math, secrets, random, sys, webbrowser
 from collections import OrderedDict
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -21,7 +22,9 @@ def deck(cards):
     selected=[]
     creators=set()
     states=set()
-    for card in rng.sample(cards,len(cards)):
+    shuffled = cards.copy()
+    while shuffled:
+        card = shuffled.pop(rng.randrange(len(shuffled)))
         if card['creator'] not in creators and card['state'] not in states:
             selected.append(card)
             states.add(card['state'])
@@ -30,7 +33,8 @@ def deck(cards):
     raise ValueError('Insufficient photo diversity')
 
 def photo(card):
-    return ROOT.parent/'photos336'/(card['id']+'.jpg')
+    path = ROOT/'cache'/'test-photos'/(card['id']+'.jpg')
+    return path if path.is_file() else ROOT.parent/'photos336'/path.name
 
 class Handler(BaseHTTPRequestHandler):
     def send(self,obj,mime='application/json'):
@@ -52,6 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             f,mime=files[path]
             return self.send((STATIC/f).read_bytes(),mime)
         if path=='/report':
+            data=load_rounds()
             return self.send(dict(report=data['report'],available=len(data['cards'])))
         if path.startswith('/photo/'):
             s=sessions.get(path[7:])
@@ -63,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.path=='/start':
             result=[]
-            for card in deck(data['cards']):
+            for card in deck(load_rounds()['cards']):
                 key=secrets.token_urlsafe(18)
                 sessions[key]=card.copy()
                 result.append(dict(key=key,author=card['author'],id=card['id']))
@@ -89,8 +94,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self,*args):pass
 
+def load_rounds():
+    path = ROOT/'rounds.json'
+    return read_rounds(path, path.stat().st_mtime_ns)
+
+@lru_cache(maxsize=1)
+def read_rounds(path, modified):
+    return json.loads(path.read_bytes())
+
 if __name__=='__main__':
-    data=json.loads((ROOT/'rounds.json').read_bytes())
     with HTTPServer(('127.0.0.1',PORT),Handler) as server:
         print(f'http://127.0.0.1:{PORT}/',flush=True)
         if '--open' in sys.argv:webbrowser.open(f'http://127.0.0.1:{PORT}/')

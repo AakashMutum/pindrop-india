@@ -104,7 +104,9 @@ def export(report,predictions,meta,part):
     for key,p in predictions:
         r=meta[key]
         assert part[r['creator_id']]=='test'
-        if not (root/'photos336'/f"{r['id']}.jpg").is_file():continue
+        filename = f"{r['id']}.jpg"
+        if not any((folder/filename).is_file() for folder in (cache/'test-photos',root/'photos336')):
+            continue
         cards.append(dict(id=r['id'],city=r['city'],state=r['region'],author=r['creator_username'] or r['creator_id'],
             creator=r['creator_id'],actual=[float(r['latitude']),float(r['longitude'])],guess=list(map(float,p))))
     assert len(cards)>=5 and len(set(r['creator'] for r in cards))>=5

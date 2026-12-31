@@ -1,52 +1,76 @@
 # PinDrop India
 
-Can you locate an Indian street photo more accurately than an image model? Place a pin, lock it in and compare your distance with the model's. Five rounds, five states and five photographers. Closest guess wins a point.
+Can you place an Indian street photo on a map more accurately than a vision model? Five rounds, five photographers, five different regions. The closest pin wins each round.
 
-The browser uses a local map. Press F to expand the photo or Fit to see its whole frame. Tap the map or use arrow keys. After the reveal, zoom in to separate nearby pins. The server scores unrounded great-circle distances and locks the first answer.
+The full game draws from **8,212 test photos**. The model made its guesses before the game started. The server locks your first submission, then reveals both distances and the actual location.
 
-## Resume a Kaggle run
+## How close did the model get?
 
-If the original session still has its India photos and CSV files, paste [resume-training.py](resume-training.py) into one new cell and run it with GPU and Internet enabled. It reconstructs the split, checks for 57,129 photos and starts training. It does not download street photos. It can download the pretrained model. A separate run cannot reuse files that exist only in another session.
+On photos from **202 photographers held out of training and validation**, the model's median error was **201.2 km**. A fixed guess at the training set's median latitude and longitude missed by 314.3 km. The model landed within 200 km on 4,092 photos.
 
-## Fresh setup
+| Test metric | Fine-tuned CLIP | No-photo baseline |
+|---|---:|---:|
+| Median location error | **201.2 km** | 314.3 km |
+| Median of photographer-level median errors | **194.1 km** | 532.0 km |
+| Within 200 km | **49.8%** | 33.2% |
+| Correct state or territory | **43.6%** | 3.3% |
+| Correct state or territory in top three | **73.9%** | 56.1% |
 
-1. Import [the notebook](india-place-guesser-fixed.ipynb) into Kaggle with Internet and GPU enabled. Run all cells. Existing JPEGs in the working cache are reused.
-2. Download india_result.zip and pindrop_data.zip from Output. Keep model.pt separately if you want to make new predictions.
-3. Clone the repository into its own project directory with an empty parent folder. Extract pindrop_data.zip into that parent folder, alongside the checkout. This supplies india_train.csv, india_test.csv and photos336/. Leave india_result.zip compressed.
-4. From the repository root with Python 3.11+ and NumPy installed, run these commands.
+[Machine-readable results](benchmark.json) · [Training notebook](02-india-training.ipynb)
 
-    python tools/train.py ../india_result.zip
+The state classifier is scored separately from the map pin. Its baseline always chooses Kerala, the most frequent training label, or the three most common training labels for the top-three metric.
+
+**Coverage matters.** The test set contains 29 state and territory labels. Karnataka and Tamil Nadu together account for 4,337 of 8,212 photos. Results describe this sample, and individual states can vary substantially. Each game deliberately mixes regions and photographers, so a five-round score is a different measure.
+
+## Training and evaluation
+
+| Split | Photos |
+|---|---:|
+| Training | 40,503 |
+| Validation | 8,414 |
+| Test | 8,212 |
+| Total | 57,129 |
+
+Photos by the same person can share routes, cameras and visual habits. The notebooks pool the Indian images from OpenStreetView-5M and split by photographer ID with seed 0. Each ID belongs to one split. Nearby roads can still appear across splits, and overlap with CLIP pretraining is unknown.
+
+The model starts from [LAION CLIP ViT-L/14](https://huggingface.co/laion/CLIP-ViT-L-14-laion2B-s32B-b82K). The last eight vision blocks and projection are fine-tuned with two prediction heads. One learns 160 geographic cells built from training locations, with partial credit for nearby cells. The other predicts the state or territory. Training ran for ten epochs. The checkpoint with the lowest median of per-photographer median validation errors was evaluated on the test set.
+
+On the original 690-photo game subset, the new model cut median error from 643.2 km to 338.7 km compared with the earlier frozen CLIP ViT-B/32 ridge model. Both numbers use the same 690 photos.
+
+## Build the full game
+
+Photos, personal credentials, predictions and model weights stay out of this repository. To reproduce the game, use two private Kaggle notebooks with Internet enabled.
+
+1. Run [India Photos](01-india-photos.ipynb) with no accelerator. Save the version and keep its output, **india_photos.zip**. This archive can be reused for later training runs.
+2. Import [India Training](02-india-training.ipynb). Attach the saved India Photos notebook output using Add Input. Choose GPU T4 x2 and run all cells. Download **india_result.zip**. The separate model.pt checkpoint is optional for gameplay.
+3. Download india_photos.zip from the first notebook. Keep both archives compressed. Place them in a dedicated directory beside the cloned repository. The importer writes two metadata CSVs in that directory and stores the held-out JPEGs in the ignored cache/test-photos folder.
+4. From the repository root, use Python 3.11+ with NumPy installed.
+
+    python -m pip install numpy
+    python tools/import_test.py ../india_photos.zip ../india_result.zip
     python server.py --open
 
-Open http://127.0.0.1:4179/ to play. The server binds to loopback only. Restart it after changing the data. For a local checkout that already has the photo pool and metadata, only india_result.zip is necessary. The optional archive contains up to 1,000 held-out photos for play. Full-run metrics cover the entire test split.
+Open [PinDrop locally](http://127.0.0.1:4179/). Once imported, the game runs offline using Python's standard library. Neither a GPU nor a map API key is needed to play.
 
-## Initial local experiment
+## Controls
 
-A smaller local experiment uses frozen OpenAI CLIP ViT-B/32 embeddings with ridge classifiers for geographic cells and state. Regularization and prior were selected by the median of per-photographer median validation errors. The full Kaggle notebook separately fine-tunes LAION CLIP ViT-L/14.
+| Action | Control |
+|---|---|
+| Place or adjust your pin | Click, tap, or focus the map and use arrow keys |
+| Pan and zoom | Drag, scroll, or use the plus and minus buttons |
+| Expand the photo or map | F or M |
+| Return to the split view | Escape |
+| Show the whole photo | Fit |
+| Compare distances | Lock in guess |
 
-| Split | Local images | Local photographers | Full images |
-|---|---:|---:|---:|
-| Training | 2,041 | 134 | 40,503 |
-| Validation | 381 | 27 | 8,414 |
-| Test | 690 | 32 | 8,212 |
+After each guess the map frames all three pins. Open **Model report** to see the evaluation and **Map credits** for boundary sources.
 
-Photographer IDs are partitioned once using the full metadata and seed 0. No ID appears in two splits. This tests transfer to unseen photographers. Pretraining overlap is unknown.
+## Checks
 
-| Local test metric | Image model | Fixed guess |
-|---|---:|---:|
-| Median distance | 643 km | 961 km |
-| Median of photographer medians | 735 km | 803 km |
-| Within 200 km | 20.4% | 10.9% |
-| State accuracy | 13.5% | 0% |
+Run `python verify.py` while the server is running. It checks that photos exist, photographer IDs belong to the test partition, full-deck distances match the reported median within rounding tolerance, rounds use distinct regions and photographers, and repeat submissions cannot change a locked guess.
 
-The baseline uses training median latitude and longitude. The most frequent training state, Rajasthan, has no examples in this test subset. Coverage is uneven, and matches intentionally sample diverse states. Full GPU metrics are pending.
-
-## Development
-
-- Run python verify.py with the server running to check the split, deck, response locking, scoring and an in-memory import fixture.
-- tools/embed.py and tools/train.py without arguments reproduce the local classifier given the original local subset and both metadata CSVs. Embedding needs PyTorch, Transformers, Pillow, NumPy and the pretrained checkpoint. The exact local image subset is not distributed here.
-- public/map.json is ready to use. tools/map.py rebuilds it with shapely and pyshp from cached Admin2 shapefiles and countries.geojson.
+The original [single notebook](india-place-guesser-fixed.ipynb) and [resume script](resume-training.py) remain available for older sessions. The two-notebook workflow above preserves the photo archive independently of training.
 
 ## Credits
 
-Street photos by the credited [Mapillary](https://www.mapillary.com/) contributors via [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m), resized and recompressed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Open each photo credit for its source. Simplified state boundaries from [DataMeet](https://github.com/datameet/maps/tree/master/States) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with public-domain [Natural Earth](https://www.naturalearthdata.com/) land outlines.
+Street photos by the credited [Mapillary](https://www.mapillary.com/) contributors via [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m), resized and recompressed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Open each photo credit for its author and original link. Simplified state boundaries from [DataMeet](https://github.com/datameet/maps/tree/master/States) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with public-domain [Natural Earth](https://www.naturalearthdata.com/) land outlines.

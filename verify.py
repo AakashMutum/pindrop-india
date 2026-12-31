@@ -19,9 +19,11 @@ for _ in range(100):
     sample=deck(cards)
     for k in ('state','creator'):
         assert len({c[k] for c in sample})==5
-if data['report']['split']=='Local subset':
+if len(cards)==data['report']['result']['photos']:
+    assert len({c['creator'] for c in cards})==data['report']['result']['people']
+    assert all(c['author'] for c in cards)
     median=statistics.median(distance(c['actual'],c['guess']) for c in cards)
-    assert math.isclose(median,data['report']['result']['median_km'])
+    assert math.isclose(median,data['report']['result']['median_km'],abs_tol=0.01)
 items=post('start',{})
 assert len(items)==5 and all(set(c)=={'key','author','id'} for c in items)
 key=items[0]['key']

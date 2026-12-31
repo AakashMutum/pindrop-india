@@ -31,7 +31,7 @@ function dot(p,r,color,border,line){
  ctx.lineWidth=line;ctx.strokeStyle=border;ctx.stroke()
 }
 function draw(){
- if(!paths)return
+ if(!paths||!zoom)return
  const d=devicePixelRatio||1
  w=map.clientWidth;h=map.clientHeight
  if(!w||!h)return
@@ -41,10 +41,15 @@ function draw(){
  s=Math.min((w-18)/30,(h-26)/32)*zoom
  const origin=point([0,0])
  ctx.setTransform(d,0,0,d,0,0)
- ctx.fillStyle='#a3d1de';ctx.fillRect(0,0,w,h)
+ ctx.fillStyle='#b6d9ef';ctx.fillRect(0,0,w,h)
+ ctx.strokeStyle='#ffffff45';ctx.lineWidth=1;ctx.beginPath()
+ const spacing=5*s/Math.pow(2,Math.floor(Math.log2(zoom)))
+ for(let x=origin[0]%(spacing*.93);x<w;x+=spacing*.93){ctx.moveTo(x,0);ctx.lineTo(x,h)}
+ for(let y=origin[1]%spacing;y<h;y+=spacing){ctx.moveTo(0,y);ctx.lineTo(w,y)}
+ ctx.stroke()
  ctx.setTransform(s*.93*d,0,0,-s*d,origin[0]*d,origin[1]*d)
  ctx.lineJoin='round'
- for(const [path,fill,edge] of [[paths.world,'#c6d1be','#a9b6a6'],[paths.states,'#faf0d3','#b9a985']]){
+ for(const [path,fill,edge] of [[paths.world,'#d2dfd3','#a6bfb6'],[paths.states,'#fff9e8','#b9ad94']]){
   ctx.fillStyle=fill;ctx.fill(path,'evenodd')
   ctx.strokeStyle=edge;ctx.lineWidth=.9/s;ctx.stroke(path)
  }
@@ -73,14 +78,27 @@ function draw(){
    ctx.beginPath();ctx.moveTo(...target);ctx.lineTo(...point(p));ctx.stroke()
   }
   ctx.setLineDash([])
-  for(const [p,c,r] of [[answer.pin,'#ffd449',9],[answer.guess,'#ff7369',8],[answer.actual,'#49e8ab',7]]){
+  for(const [p,c,r] of [[answer.pin,'#2458f4',9],[answer.guess,'#ff6736',8],[answer.actual,'#0db37a',7]]){
    dot(point(p),r,c,'#152821',2.5)
   }
  }else if(pin){
   const [x,y]=point(pin)
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8,y-14);ctx.lineTo(x+8,y-14);ctx.closePath()
-  ctx.fillStyle='#17201d';ctx.fill();dot([x,y-18],10,'#ffd449','#17201d',3);dot([x,y-18],3,'#17201d','#17201d',1)
+  ctx.fillStyle='#2458f4';ctx.fill();dot([x,y-18],11,'#2458f4','#fff',2);dot([x,y-18],3,'#fff','#fff',1)
  }
+}
+function showGuesses(){
+ const points=[answer.pin,answer.guess,answer.actual]
+ const bounds=i=>{
+  const values=points.map(p=>p[i])
+  return [Math.min(...values),Math.max(...values)]
+ }
+ const [south,north]=bounds(0),[west,east]=bounds(1)
+ lat=(north+south)/2;lon=(west+east)/2
+ const base=Math.min((w-18)/30,(h-26)/32)
+ zoom=clamp(Math.min((w-138)/(.93*(east-west)),(h-118)/(north-south))/base,1,12)
+ if(zoom===1)home()
+ else draw()
 }
 function magnify(f,x=w/2,y=h/2){
  const old=coords(x,y)
@@ -151,7 +169,16 @@ $('expand').onclick=()=>{
  $('expand').setAttribute('aria-label',big?'Collapse photo':'Expand photo')
  frame(big?'fit':'cover')
 }
+$('mapSize').onclick=()=>{
+ const big=$('mapbox').parentElement.classList.toggle('big')
+ $('mapSize').setAttribute('aria-label',big?'Collapse map':'Expand map')
+ $('mapSize').title=big?'Collapse map (M)':'Expand map (M)'
+}
 document.addEventListener('keydown',e=>{
+ if($('modal').open||e.ctrlKey||e.altKey||e.metaKey)return
+ const largeMap=$('mapbox').parentElement.classList.contains('big')
+ if((e.key==='m'&&!viewer.parentElement.classList.contains('big'))||(largeMap&&e.key==='Escape'))$('mapSize').click()
+ if(largeMap)return
  if(!$('modal').open&&(e.key==='f'||(e.key==='Escape'&&viewer.parentElement.classList.contains('big'))))$('expand').click()
 })
 new ResizeObserver(draw).observe(map)
@@ -175,9 +202,12 @@ async function next(){
  answer=pin=null
  const card=cards[index]
  $('round').textContent='ROUND 0'+(index+1)+' / 05'
- $('title').textContent='Where in India?'
- $('caption').textContent='Five rounds. Closest guess wins each round.'
- $('hint').textContent='Tap the map to place your pin'
+ $('title').innerHTML='Where in <em>India?</em>'
+ $('frame').textContent='0'+(index+1)+' / 05'
+ $('pool').textContent=report.available.toLocaleString('en-IN')+' street photos  ·  OpenStreetView-5M'
+ document.body.classList.remove('revealed')
+ $('caption').textContent='Drop a pin. Closest guess wins.'
+ $('hint').textContent='Click or tap to place your pin'
  $('submit').disabled=true
  $('submit').innerHTML='Lock in guess <span>→</span>'
  $('credit').textContent='© '+card.author+' · CC BY-SA 4.0'
@@ -214,7 +244,7 @@ function show(title,html,label='PINDROP INDIA'){
 }
 $('close').onclick=()=>$('modal').close()
 $('restart').onclick=start
-$('help').onclick=()=>show('How to play','<p>Look for clues in the landscape, road signs and buildings. Drag the photo to look around, use Fit to see the full frame or press F to expand.</p><p>Tap the map to place your pin. Drag to pan, zoom with + and −, or move your pin with the arrow keys. Lock in your guess to reveal the result.</p><p>Closest to the photo’s GPS coordinates wins a point. Distances are rounded for display. Most points after five rounds wins.</p><p>Each round features a different photographer and state. The model made its guesses in advance.</p>')
+$('help').onclick=()=>show('How to play','<p>Look for clues in the landscape, road signs and buildings. Drag the photo to look around, use Fit to see the full frame or press F to expand.</p><p>Click or tap to place your pin. Press M to expand the map. Drag to pan, zoom with + and −, or move your pin with the arrow keys. Lock in your guess to reveal the result.</p><p>Closest to the photo’s GPS coordinates wins a point. Distances are rounded for display. Most points after five rounds wins.</p><p>Each round features a different photographer and state. The model made its guesses in advance.</p>')
 $('sources').onclick=()=>show('Map credits','<p>State outlines from <a href="https://github.com/datameet/maps/tree/master/States" target="_blank">DataMeet India</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>. Surrounding land from <a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a> (public domain).</p><p>Boundaries have been simplified for gameplay and may differ from current administrative borders.</p>')
 $('credit').onclick=()=>{
  const card=cards[index]
@@ -229,6 +259,7 @@ $('report').onclick=()=>{
  const row=(title,key,fmt)=>'<tr><td>'+title+'</td><td class="good">'+fmt(a[key])+'</td><td>'+fmt(b[key])+'</td></tr>'
  show('How close is the model?','<p id="method"></p><table><tr><th>Test metric</th><th>Model</th><th>No photo</th></tr>'+
  row('Median error','median_km',km)+row('Within 200 km','within_200km',pct)+row('Correct state','state',pct)+
+ (a.state_top3!=null?row('State in top 3','state_top3',pct):'')+
  '</table><p>Photographers are kept separate across training, validation and testing. This helps check whether the model can generalize to new people.</p><small id="baseline"></small>','MODEL REPORT')
  $('method').textContent=r.model+' · '+r.split+'. Tested on '+a.photos+' photos by '+a.people+' unseen photographers. '+report.available+' images available in the game.'
  $('baseline').textContent='The baseline always guesses the training median latitude and longitude, and the most frequent training state ('+r.baseline_state+'). State prediction is scored separately. Coverage is uneven, and five-round matches don’t represent the test distribution.'
@@ -252,11 +283,13 @@ $('submit').onclick=()=>run(async()=>{
  answer=await request('/guess',{key:cards[index].key,pin})
  historyRows.push(answer)
  const {player,model,city,state}=answer
+ document.body.classList.add('revealed')
+ if($('mapbox').parentElement.classList.contains('big'))$('mapSize').click()
  $('title').textContent=[city,state].filter(Boolean).join(', ')
- $('caption').textContent=player===model?'Tie this round.':(player<model?'You win':'Model wins')+' this round by '+km(Math.abs(player-model))+'.'
+ $('caption').textContent=player===model?'Tie this round.':(player<model?'You win':'Model wins')+' this round by '+(Math.abs(player-model)<1?'less than 1 km':km(Math.abs(player-model)))+'.'
  $('hint').innerHTML='<span><i class="dot"></i>You '+km(player)+'</span><span><i class="dot red"></i>Model '+km(model)+'</span><span><i class="dot green"></i>Actual</span>'
  $('submit').innerHTML=(index===4?'See results':'Next round')+' <span>→</span>'
  $('submit').disabled=false
- home();status()
+ showGuesses();status()
 })
 start()
