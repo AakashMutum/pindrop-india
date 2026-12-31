@@ -19,8 +19,10 @@ def build(dest):
     if len(cards) != 8212 or len({c["id"] for c in cards}) != 8212:
         raise ValueError("Import the complete evaluation deck first")
     dest.mkdir(parents=True, exist_ok=True)
+    if (dest / "deck.json").exists():
+        raise ValueError("Remove the obsolete public answer file before building")
     public = GAME / "public"
-    records = []
+
     with (dest / "credits.csv").open("w", encoding="utf8", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["file", "contributor", "source", "license", "changes"])
@@ -40,22 +42,22 @@ def build(dest):
                 shutil.copyfile(src, target)
             writer.writerow([name, c["author"], f"https://www.mapillary.com/app/?pKey={key}",
                              "https://creativecommons.org/licenses/by-sa/4.0/", "Resized, recompressed"])
-            records.append([key, c["author"], c["state"], c["city"], c["actual"], c["guess"]])
+
     report = json.loads((GAME / "benchmark.json").read_bytes())
     if any(report[k] != data["report"][k] for k in report):
         raise ValueError("The benchmark does not match the loaded game")
     report["split"] = data["report"]["split"]
-    (dest / "deck.json").write_text(json.dumps(dict(report=report, cards=records),
+    (dest / "report.json").write_text(json.dumps(dict(report=report, available=len(cards)),
         ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf8")
     copy_site(public, dest)
-    print(f"Built {len(records)} credited photographs")
+    print(f"Built {len(cards)} credited photographs")
 
 
 def copy_site(public, dest):
-    for name in ("style.css", "map.json", "game.js", "pages.js", "icon.svg", "plex.woff2", "plex-license.txt"):
+    for name in ("style.css", "map.json", "game.js", "pages.js", "oxanium.woff2", "oxanium-license.txt"):
         shutil.copyfile(public / name, dest / name)
     html = (public / "index.html").read_text(encoding="utf8")
-    html = html.replace('<script defer src="game.js">', '<script defer src="pages.js"></script><script defer src="game.js">')
+    html = html.replace('<script defer src="game.js?v=3">', '<script defer src="pages.js?v=3"></script><script defer src="game.js?v=3">')
     (dest / "index.html").write_text(html, encoding="utf8")
     (dest / ".nojekyll").touch()
 

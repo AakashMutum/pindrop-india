@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#060907"><meta name="description" content="Play five rounds against a model trained on Indian streets. Can you drop a closer pin?"><link rel="icon" href="icon.svg"><title>PinDrop India · You vs the model</title>
-<link rel="stylesheet" href="style.css"><script defer src="game.js"></script>
+<meta name="theme-color" content="#000000"><meta name="description" content="Play five rounds against a model trained on Indian streets. Can you drop a closer pin?"><link rel="icon" href="data:,"><title>PinDrop India · You vs the model</title>
+<link rel="stylesheet" href="style.css?v=3"><script defer src="game.js?v=3"></script>
 </head>
 <body>
 <header>
-<div class="brand"><svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#54ff91"/><path d="M22 36S10 23 10 17a12 12 0 0 1 24 0c0 6-12 19-12 19Z" fill="#051009"/><circle cx="22" cy="17" r="5" fill="#54ff91"/><path d="M13 37h18" stroke="#051009" stroke-width="2"/></svg>PinDrop<span>INDIA</span></div>
-<div class="score"><svg class="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg>You <b id="you">0</b><span>:</span><b id="ai">0</b> Model<svg class="bot" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="4"/><path d="M12 3v4m-4 6v2m8-2v2M1 12v4m22-4v4"/></svg></div>
+<div class="brand">PINDROP<span>INDIA</span></div>
+<div class="score"><span class="player">YOU</span><b id="you">0</b><span>:</span><b id="ai">0</b><span class="machine">CPU</span></div>
 <nav><button id="report" class="text" aria-label="Model report"><svg viewBox="0 0 24 24"><path d="M4 20v-7m7 7V4m7 16V9"/></svg>Model report</button><button id="help" title="How to play" aria-label="How to play">?</button></nav>
 </header>
 <main>

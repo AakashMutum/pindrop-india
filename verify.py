@@ -25,16 +25,17 @@ if len(cards)==data['report']['result']['photos']:
     median=statistics.median(distance(c['actual'],c['guess']) for c in cards)
     assert math.isclose(median,data['report']['result']['median_km'],abs_tol=0.01)
 items=post('start',{})
-assert len(items)==5 and all(set(c)=={'key','author','id'} for c in items)
+assert len(items)==5 and all(set(c)=={'key','author'} for c in items)
 key=items[0]['key']
 try:
     post('guess',dict(key=key,pin=[91,77]))
     raise AssertionError('Accepted invalid pin')
 except HTTPError as error:
     assert error.code==400
-row=next(c for c in cards if c['id']==items[0]['id'])
-result=post('guess',dict(key=key,pin=row['actual']))
-assert result['player']==0 and result['guess']==row['guess']
+result=post('guess',dict(key=key,pin=[20,80]))
+row=next(c for c in cards if c['id']==result['id'])
+assert math.isclose(result['player'],distance([20,80],row['actual']))
+assert result['guess']==row['guess'] and sum(result['score'])<=1
 assert result==post('guess',dict(key=key,pin=[0,0]))
 print(len(cards),'held-out photos verified. Deck, score, input and answer lock checks passed.')
 

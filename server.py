@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path=urlsplit(self.path).path
-        files={'/plex.woff2':('plex.woff2','font/woff2'),'/icon.svg':('icon.svg','image/svg+xml'),'/':('index.html','text/html; charset=utf-8'),'/game.js':('game.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css'),'/map.json':('map.json','application/json')}
+        files={'/oxanium.woff2':('oxanium.woff2','font/woff2'),'/':('index.html','text/html; charset=utf-8'),'/game.js':('game.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css'),'/map.json':('map.json','application/json')}
         if path in files:
             f,mime=files[path]
             return self.send((STATIC/f).read_bytes(),mime)
@@ -68,10 +68,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.path=='/start':
             result=[]
+            score=[0,0]
             for card in deck(load_rounds()['cards']):
                 key=secrets.token_urlsafe(18)
-                sessions[key]=card.copy()
-                result.append(dict(key=key,author=card['author'],id=card['id']))
+                sessions[key]=dict(card,score=score)
+                result.append(dict(key=key,author=card['author']))
             while len(sessions)>500:sessions.popitem(last=False)
             return self.send(result)
         if self.path=='/guess':
@@ -89,6 +90,10 @@ class Handler(BaseHTTPRequestHandler):
                 actual=row['actual']
                 row['answer']=dict(city=row['city'],state=row['state'],actual=actual,guess=row['guess'],pin=[lat,lon],
                     player=distance([lat,lon],actual),model=distance(row['guess'],actual))
+                answer=row['answer']
+                if answer['player']!=answer['model']:
+                    row['score'][int(answer['player']>answer['model'])]+=1
+                answer.update(id=row['id'],score=row['score'].copy())
             return self.send(row['answer'])
         self.send_error(404)
 
