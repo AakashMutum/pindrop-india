@@ -1,0 +1,6 @@
+cache/
+__pycache__/
+*.npz
+rounds.json
+*.pt
+*.zip
