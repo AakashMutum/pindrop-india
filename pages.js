@@ -1,38 +1,23 @@
-// GitHub Pages has no Python process. Only the five selected photos need fetching.
-window.staticGame = (() => {
-  let deck
-  async function report() {
-    const response = await fetch('deck.json')
-    if (!response.ok) throw Error('Deck unavailable')
-    deck = await response.json()
-    return {report: deck.report, available: deck.cards.length}
+// The public anon key identifies the project. Only the Edge Function can access the deck.
+window.hostedGame = (() => {
+  const url = 'https://hvbsvedxnesplzgfooym.supabase.co/functions/v1/play'
+  const anon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2YnN2ZWR4bmVzcGx6Z2Zvb3ltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MTU1OTQsImV4cCI6MjExNDI5MTU5NH0._evyvtJLZLR54PrYObJJlHJdoiVzj7H0ZVFRvJhYJTs'
+  let token
+  async function play(action, turn, pin) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', Authorization:'Bearer '+anon, apikey:anon},
+      body: JSON.stringify({action, token, turn, pin})
+    })
+    if (!response.ok) throw Error('Game service returned '+response.status)
+    return action === 'photo' ? response.blob() : response.json()
   }
 
-  function start() {
-    const remaining = deck.cards.slice()
-    const match = []
-    while (remaining.length && match.length < 5) {
-      const i = Math.floor(Math.random() * remaining.length)
-      const [id, author, state, city, actual, guess] = remaining[i]
-      remaining[i] = remaining[remaining.length - 1]
-      remaining.pop()
-      if (match.some(c => c.author === author || c.state === state)) continue
-      match.push({id, author, state, city, actual, guess, src: 'photos/' + id.slice(-2) + '/' + id + '.jpg'})
-    }
-    if (match.length !== 5) throw Error('Insufficient locations')
-    return match
+  async function start() {
+    const match = await play('start')
+    token = match.token
+    return match.authors.map(author => ({author}))
   }
 
-  function distance(a, b) {
-    const rad = Math.PI / 180
-    const h = Math.sin((a[0] - b[0]) * rad / 2) ** 2 +
-      Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((a[1] - b[1]) * rad / 2) ** 2
-    return 12742 * Math.asin(Math.sqrt(Math.min(1, h)))
-  }
-
-  function score({city, state, actual, guess}, pin) {
-    return {city, state, actual, guess, pin, player: distance(pin, actual), model: distance(guess, actual)}
-  }
-
-  return {report, start, score}
+  return {start, photo: turn => play('photo', turn), score: (turn,pin) => play('guess',turn,pin)}
 })()
