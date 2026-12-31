@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path=urlsplit(self.path).path
-        files={'/':('index.html','text/html; charset=utf-8'),'/game.js':('game.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css'),'/map.json':('map.json','application/json')}
+        files={'/plex.woff2':('plex.woff2','font/woff2'),'/icon.svg':('icon.svg','image/svg+xml'),'/':('index.html','text/html; charset=utf-8'),'/game.js':('game.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css'),'/map.json':('map.json','application/json')}
         if path in files:
             f,mime=files[path]
             return self.send((STATIC/f).read_bytes(),mime)

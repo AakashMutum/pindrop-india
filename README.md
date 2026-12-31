@@ -1,8 +1,10 @@
 # PinDrop India
 
+**[Play in your browser](https://aakashmutum.github.io/pindrop-india/)** · [Photo credits](https://aakashmutum.github.io/pindrop-india/credits.csv)
+
 Can you place an Indian street photo on a map more accurately than a vision model? Five rounds, five photographers, five different regions. The closest pin wins each round.
 
-The full game draws from **8,212 test photos**. The model made its guesses before the game started. The server locks your first submission, then reveals both distances and the actual location.
+The full game draws from **8,212 test photos**. The model made its guesses before the game started. Lock your pin to reveal both distances and the actual location. The public version scores guesses in the browser. The answers are present in the downloaded data, so this version is for casual play.
 
 ## How close did the model get?
 
@@ -39,7 +41,7 @@ On the original 690-photo game subset, the new model cut median error from 643.2
 
 ## Build the full game
 
-Photos, personal credentials, predictions and model weights stay out of this repository. To reproduce the game, use two private Kaggle notebooks with Internet enabled.
+The source branch contains code, notebooks and aggregate metrics. The separate gh-pages branch contains the playable photos, credits and precomputed predictions. Model weights and account credentials stay private. To reproduce the game, use two private Kaggle notebooks with Internet enabled.
 
 1. Run [India Photos](01-india-photos.ipynb) with no accelerator. Save the version and keep its output, **india_photos.zip**. This archive can be reused for later training runs.
 2. Import [India Training](02-india-training.ipynb). Attach the saved India Photos notebook output using Add Input. Choose GPU T4 x2 and run all cells. Download **india_result.zip**. The separate model.pt checkpoint is optional for gameplay.
@@ -51,6 +53,10 @@ Photos, personal credentials, predictions and model weights stay out of this rep
     python server.py --open
 
 Open [PinDrop locally](http://127.0.0.1:4179/). Once imported, the game runs offline using Python's standard library. Neither a GPU nor a map API key is needed to play.
+
+## Static hosting
+
+With the full deck imported and Pillow installed, run `python tools/build_pages.py ../pages` to create the public site in a separate, clean directory. Serve that directory over HTTP or publish its contents to GitHub Pages. This exports all held-out photos and their predictions. The browser loads individual images as you play. The Python server is only needed for local server-side scoring.
 
 ## Controls
 
@@ -72,5 +78,7 @@ Run `python verify.py` while the server is running. It checks that photos exist,
 The original [single notebook](india-place-guesser-fixed.ipynb) and [resume script](resume-training.py) remain available for older sessions. The two-notebook workflow above preserves the photo archive independently of training.
 
 ## Credits
+
+[IBM Plex Sans](https://github.com/IBM/plex) is self-hosted under the [SIL Open Font License](public/plex-license.txt).
 
 Street photos by the credited [Mapillary](https://www.mapillary.com/) contributors via [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m), resized and recompressed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Open each photo credit for its author and original link. Simplified state boundaries from [DataMeet](https://github.com/datameet/maps/tree/master/States) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with public-domain [Natural Earth](https://www.naturalearthdata.com/) land outlines.

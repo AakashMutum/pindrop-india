@@ -41,22 +41,22 @@ function draw(){
  s=Math.min((w-18)/30,(h-26)/32)*zoom
  const origin=point([0,0])
  ctx.setTransform(d,0,0,d,0,0)
- ctx.fillStyle='#b6d9ef';ctx.fillRect(0,0,w,h)
- ctx.strokeStyle='#ffffff45';ctx.lineWidth=1;ctx.beginPath()
+ ctx.fillStyle='#071811';ctx.fillRect(0,0,w,h)
+ ctx.strokeStyle='#49db8030';ctx.lineWidth=1;ctx.beginPath()
  const spacing=5*s/Math.pow(2,Math.floor(Math.log2(zoom)))
  for(let x=origin[0]%(spacing*.93);x<w;x+=spacing*.93){ctx.moveTo(x,0);ctx.lineTo(x,h)}
  for(let y=origin[1]%spacing;y<h;y+=spacing){ctx.moveTo(0,y);ctx.lineTo(w,y)}
  ctx.stroke()
  ctx.setTransform(s*.93*d,0,0,-s*d,origin[0]*d,origin[1]*d)
  ctx.lineJoin='round'
- for(const [path,fill,edge] of [[paths.world,'#d2dfd3','#a6bfb6'],[paths.states,'#fff9e8','#b9ad94']]){
+ for(const [path,fill,edge] of [[paths.world,'#10251b','#274535'],[paths.states,'#215238','#50946b']]){
   ctx.fillStyle=fill;ctx.fill(path,'evenodd')
   ctx.strokeStyle=edge;ctx.lineWidth=.9/s;ctx.stroke(path)
  }
  ctx.setTransform(d,0,0,d,0,0)
- ctx.textAlign='center';ctx.font='italic 13px Georgia';ctx.fillStyle='#477d8e'
+ ctx.textAlign='center';ctx.font='12px Plex, sans-serif';ctx.fillStyle='#84b599'
  for(const [y,x,t] of [[14,68,'Arabian Sea'],[14,88,'Bay of Bengal']])ctx.fillText(t,...point([y,x]))
- ctx.font='600 '+(h<350?10:12)+'px Segoe UI, sans-serif'
+ ctx.font='600 '+(h<350?10:12)+'px Plex, sans-serif'
  const used=[]
  for(const city of cities.slice(0,zoom<1.45?13:cities.length)){
   const [x,y]=point(city),t=city[2],tw=ctx.measureText(t).width
@@ -64,27 +64,27 @@ function draw(){
   const tx=clamp(x,tw/2+4,w-tw/2-4),ty=y-6
   if(used.some(([a,b,c])=>Math.abs(tx-a)<(tw+c)/2+5&&Math.abs(ty-b)<19))continue
   used.push([tx,ty,tw])
-  dot([x,y],2.3,'#464538','#fff9df',1)
-  ctx.strokeStyle='#fff9e7';ctx.lineWidth=3;ctx.strokeText(t,tx,ty)
-  ctx.fillStyle='#383c36';ctx.fillText(t,tx,ty)
+  dot([x,y],2.3,'#61ffa1','#122f22',1)
+  ctx.strokeStyle='#123621';ctx.lineWidth=3;ctx.strokeText(t,tx,ty)
+  ctx.fillStyle='#edfff4';ctx.fillText(t,tx,ty)
  }
  const unit=111.2*Math.cos(lat*Math.PI/180)/(s*.93)
  const length=[1000,500,200,100,50,20,10,5].find(n=>n/unit<85)||5
  $('scale').style.width=length/unit+'px';$('scale').textContent=length+' km'
  if(answer){
   const target=point(answer.actual)
-  ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#293630'
+  ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#c8ffdb'
   for(const p of [answer.pin,answer.guess]){
    ctx.beginPath();ctx.moveTo(...target);ctx.lineTo(...point(p));ctx.stroke()
   }
   ctx.setLineDash([])
-  for(const [p,c,r] of [[answer.pin,'#2458f4',9],[answer.guess,'#ff6736',8],[answer.actual,'#0db37a',7]]){
-   dot(point(p),r,c,'#152821',2.5)
+  for(const [p,c,r] of [[answer.pin,'#5aff91',9],[answer.guess,'#ff6736',8],[answer.actual,'#fff',7]]){
+   dot(point(p),r,c,'#031009',2.5)
   }
  }else if(pin){
   const [x,y]=point(pin)
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8,y-14);ctx.lineTo(x+8,y-14);ctx.closePath()
-  ctx.fillStyle='#2458f4';ctx.fill();dot([x,y-18],11,'#2458f4','#fff',2);dot([x,y-18],3,'#fff','#fff',1)
+  ctx.fillStyle='#5aff91';ctx.fill();dot([x,y-18],11,'#5aff91','#06170b',2);dot([x,y-18],3,'#06170b','#06170b',1)
  }
 }
 function showGuesses(){
@@ -111,6 +111,7 @@ function place([y,x]){
  if(answer||busy||!cards.length)return
  pin=[clamp(y,5,38),clamp(x,66,99)]
  $('submit').disabled=false
+ $('hint').classList.add('coords')
  $('hint').textContent=pin[0].toFixed(2)+'° N  ·  '+pin[1].toFixed(2)+'° E'
  draw()
 }
@@ -169,6 +170,7 @@ $('expand').onclick=()=>{
  $('expand').setAttribute('aria-label',big?'Collapse photo':'Expand photo')
  frame(big?'fit':'cover')
 }
+document.fonts.ready.then(draw)
 $('mapSize').onclick=()=>{
  const big=$('mapbox').parentElement.classList.toggle('big')
  $('mapSize').setAttribute('aria-label',big?'Collapse map':'Expand map')
@@ -207,13 +209,14 @@ async function next(){
  $('pool').textContent=report.available.toLocaleString('en-IN')+' street photos  ·  OpenStreetView-5M'
  document.body.classList.remove('revealed')
  $('caption').textContent='Drop a pin. Closest guess wins.'
+ $('hint').classList.remove('coords')
  $('hint').textContent='Click or tap to place your pin'
  $('submit').disabled=true
  $('submit').innerHTML='Lock in guess <span>→</span>'
  $('credit').textContent='© '+card.author+' · CC BY-SA 4.0'
  home();status()
  photo.style.visibility='hidden'
- photo.src='/photo/'+card.key
+ photo.src=card.src || '/photo/'+card.key
  await photo.decode()
  frame('cover');photo.style.visibility='visible'
  window.scrollTo(0,0)
@@ -229,11 +232,12 @@ async function run(fn){
 function start(){
  run(async()=>{
   if(!paths){
-   const [geo,meta]=await Promise.all([request('/map.json'),request('/report')])
+   $('hint').textContent='Loading map and photo deck…'
+   const [geo,meta]=await Promise.all([request('map.json'),window.staticGame ? staticGame.report() : request('/report')])
    paths={states:rings(geo.states),world:rings(geo.world)}
    report=meta
   }
-  cards=await request('/start',{})
+  cards=window.staticGame ? staticGame.start() : await request('/start',{})
   index=0;historyRows=[]
   await next()
  })
@@ -280,13 +284,14 @@ $('submit').onclick=()=>run(async()=>{
  }
  if(!pin)return
  $('submit').disabled=true
- answer=await request('/guess',{key:cards[index].key,pin})
+ answer=window.staticGame ? staticGame.score(cards[index],pin) : await request('/guess',{key:cards[index].key,pin})
  historyRows.push(answer)
  const {player,model,city,state}=answer
  document.body.classList.add('revealed')
  if($('mapbox').parentElement.classList.contains('big'))$('mapSize').click()
  $('title').textContent=[city,state].filter(Boolean).join(', ')
  $('caption').textContent=player===model?'Tie this round.':(player<model?'You win':'Model wins')+' this round by '+(Math.abs(player-model)<1?'less than 1 km':km(Math.abs(player-model)))+'.'
+ $('hint').classList.remove('coords')
  $('hint').innerHTML='<span><i class="dot"></i>You '+km(player)+'</span><span><i class="dot red"></i>Model '+km(model)+'</span><span><i class="dot green"></i>Actual</span>'
  $('submit').innerHTML=(index===4?'See results':'Next round')+' <span>→</span>'
  $('submit').disabled=false
